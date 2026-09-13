@@ -59,3 +59,5 @@
 - `gdfuse-cli-error-handling/plan.md`: archived completed plan for restoring
   clean CLI handling for `-version`, `-help`, `--help`, and invalid options,
   and for expanding CLI behavior test coverage.
+- `fuse3-dependency-upgrade/plan.md`: archived completed plan for updating
+  libfuse dependency from version 2 to version 3.
