@@ -32,6 +32,9 @@ paths, the concrete upload-attempt path, and the xattr paths are separated:
   for converting Drive metadata into a synthetic `statvfs` record
 - `src/driveRequestHandling.ml` holds Drive request service-error matching,
   default exception translation, and default retry wrapping
+- `src/driveResourceRetry.ml` holds resource-specific retry orchestration,
+  including metadata refresh, original-input state selection, cache-save
+  ordering, and passing the refreshed resource into the next attempt
 - `src/driveRootResolution.ml` holds configured root-folder id resolution and
   synthetic well-known resource rows for root, trash root, lost+found, and
   shared-with-me

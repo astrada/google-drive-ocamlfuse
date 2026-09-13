@@ -136,6 +136,11 @@ The outer helper is:
 with_retry (fun r -> try_with_default (upload r)) resource
 ```
 
+`Drive.with_retry` delegates to `DriveResourceRetry.Make` through
+`DriveResourceRetryPorts`. The core owns the outer retry budget and refresh
+sequence; production ports provide backoff, metadata fetch with default retry,
+resource mapping, and cache persistence.
+
 Its behavior is:
 
 - success: return normally
@@ -216,7 +221,9 @@ It only wraps one upload attempt with the shared flush and retry policy.
 - `src/driveUploadWorkerBridge.ml`: shared upload execution wrapper
 - `src/drive.ml`: `upload`
 - `src/driveUploads.ml`: concrete upload attempt
-- `src/drive.ml`: `with_retry`
+- `src/drive.ml`: `with_retry` alias and `DriveResourceRetryPorts`
+- `src/driveResourceRetry.ml`: resource retry policy
+- `test/testDriveResourceRetry.ml`: retry, refresh, and session behavior tests
 - `src/driveRequestHandling.ml`: `try_with_default`
 - `src/drive.ml`: `upload_resource_by_id` wrapper
 - `test/testDriveUploadWorkerBridge.ml`: bridge behavior tests

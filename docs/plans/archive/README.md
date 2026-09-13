@@ -61,3 +61,6 @@
   and for expanding CLI behavior test coverage.
 - `fuse3-dependency-upgrade/plan.md`: archived completed plan for updating
   libfuse dependency from version 2 to version 3.
+- `drive-resource-retry-extraction/plan.md`: archived completed plan for
+  extracting resource-specific retry policy, metadata-refresh ordering, and
+  original-resource state selection into `DriveResourceRetry`.

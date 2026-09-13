@@ -195,6 +195,11 @@ synchronous path and the async worker path share the same downstream behavior:
    `try_with_default`
 4. retry only `Utils.Temporary_error` through `with_retry`
 
+`Drive.with_retry` delegates to `DriveResourceRetry`. Each outer retry waits,
+fetches metadata with default request retry, maps the current resource using
+the original input's state policy, and saves it before the next upload attempt.
+Failures during that recovery sequence propagate without another outer retry.
+
 See `docs/agent-docs/drive-upload-resource-with-retry.md` for that wrapper.
 
 ### 7. Concrete Network Upload

@@ -6,7 +6,22 @@ Extract `Drive.with_retry` into a focused `DriveResourceRetry` module with
 direct unit coverage for resource refresh and retry policy. Preserve existing
 behavior and the internal `Drive.with_retry` call shape.
 
-Status: planned; implementation has not started.
+Status: completed.
+
+## Completion And Validation
+
+- Added `DriveResourceRetry` and production ports; `Drive.with_retry` is a
+  polymorphic alias with unchanged callers and public interface.
+- Added 20 deterministic tests covering retry budgets, refresh propagation,
+  original-state selection, recovery failures, and session continuity.
+- Updated agent documentation to describe the extracted core.
+- Formatted touched OCaml files with ocamlformat 0.29.0.
+- `opam exec --switch=5.5.0 -- dune build @install` passed.
+- `opam exec --switch=5.5.0 -- dune runtest` passed: 358 tests. Tests ran outside
+  the sandbox because dependency initialization requires `getifaddrs`.
+- Validation used the installed OCaml 5.5.0 switch because the default
+  sanitizer-enabled toolchain failed during compiler discovery.
+- No live Drive/FUSE tests were run.
 
 ## Current Behavior And Scope
 

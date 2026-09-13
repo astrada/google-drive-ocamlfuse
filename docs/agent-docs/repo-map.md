@@ -100,6 +100,9 @@ The `Makefile` is only a small wrapper around these dune commands.
     `DriveFilesystemStats`.
   - Default Drive request exception translation and retry wrapping delegate
     into `DriveRequestHandling`.
+  - Resource-specific retry delegates into `DriveResourceRetry` through
+    `DriveResourceRetryPorts`, preserving metadata refresh and cache-save
+    ordering before retrying with the refreshed resource.
   - Shared cache/config, cache-only, and config-only runtime record shapes live
     in `DriveRuntime` and are used by extracted Drive policy modules with
     matching runtime needs.
@@ -193,6 +196,16 @@ The `Makefile` is only a small wrapper around these dune commands.
     the default backoff policy.
   - Exposes a small functor for unit tests so retry behavior can be tested
     without sleeping or changing global retry settings.
+
+- `src/driveResourceRetry.ml`
+  - Resource-specific retry core shared by uploads, downloads, and streaming.
+  - Owns the outer retry budget, metadata-refresh ordering, state selection
+    from the original resource, and cache persistence before the next attempt.
+  - Functorized over retry settings, backoff, metadata fetch with default retry,
+    resource mapping, and cache-save ports. Recovery failures propagate without
+    another outer retry; the current context is accessed only by production
+    mapping and save adapters.
+  - Covered by `test/testDriveResourceRetry.ml` without real requests or sleeps.
 
 - `src/driveRuntimeServices.ml`
   - FUSE-init runtime service startup core.

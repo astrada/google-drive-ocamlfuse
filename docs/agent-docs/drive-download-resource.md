@@ -86,7 +86,10 @@ with_retry download_resource resource
 ```
 
 That outer retry layer handles transient download failures by reloading fresh
-metadata for the resource and retrying with updated state.
+metadata for the resource and retrying with updated state. `Drive.with_retry`
+delegates to `DriveResourceRetry`, which saves the refreshed row before the
+next attempt. Metadata fetching retains the separate `DriveRequestHandling`
+default retry policy through the production fetch port.
 
 Common callers are:
 

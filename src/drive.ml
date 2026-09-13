@@ -705,38 +705,26 @@ let check_md5_checksum resource cache =
       false))
   else false
 
-let with_retry f resource =
-  let rec loop res n =
-    Utils.try_with_m (f res) (function
-      | Utils.Temporary_error ->
-          if n >= !Utils.max_retries then Utils.raise_m IO_error
-          else (
-            GapiUtils.wait_exponential_backoff n;
-            let fileId = res.CacheData.Resource.remote_id |> Option.get in
-            with_retry_default
-              (FilesResource.get ~supportsAllDrives:true
-                 ~std_params:file_std_params ~fileId)
-            >>= fun file ->
-            let state, verb =
-              if
-                resource.CacheData.Resource.state
-                = CacheData.Resource.State.ToUpload
-              then (CacheData.Resource.State.ToUpload, "uploading")
-              else (CacheData.Resource.State.ToDownload, "downloading")
-            in
-            let refreshed_resource =
-              update_resource_from_file ~state res file
-            in
-            let context = Context.get_ctx () in
-            let cache = context.Context.cache in
-            update_cached_resource cache refreshed_resource;
-            let n' = n + 1 in
-            Utils.log_with_header "Retry (%d/%d) %s resource (id=%Ld).\n%!" n'
-              !Utils.max_retries verb resource.CacheData.Resource.id;
-            loop refreshed_resource n')
-      | e -> Utils.raise_m e)
-  in
-  loop resource 0
+module DriveResourceRetryPorts = struct
+  let max_retries () = !Utils.max_retries
+  let wait_exponential_backoff = GapiUtils.wait_exponential_backoff
+
+  let fetch_file_with_default_retry fileId =
+    with_retry_default
+      (FilesResource.get ~supportsAllDrives:true ~std_params:file_std_params
+         ~fileId)
+
+  let update_resource_from_file ~state resource file =
+    update_resource_from_file ~state resource file
+
+  let save_resource resource =
+    let context = Context.get_ctx () in
+    update_cached_resource context.Context.cache resource
+end
+
+module ResourceRetryOps = DriveResourceRetry.Make (DriveResourceRetryPorts)
+
+let with_retry = ResourceRetryOps.with_retry
 
 let is_desktop_format resource config =
   DriveDownloads.is_desktop_format config resource

@@ -17,6 +17,7 @@ let _ =
            TestDrivePathNamespace.suite;
            TestDriveResourceKeys.suite;
            TestDriveRequestHandling.suite;
+           TestDriveResourceRetry.suite;
            TestDriveResourceById.suite;
            TestDriveRootResolution.suite;
            TestDriveRuntimeServices.suite;
