@@ -8,19 +8,7 @@ plans into `docs/plans/archive/`.
 
 Candidates are listed in suggested priority order.
 
-### 1. Resource-specific retry
-
-- Location: `src/drive.ml`, `with_retry`.
-- The retry loop combines remote metadata refresh, cache updates, resource-state
-  selection, global retry settings, and backoff. Existing upload-worker tests
-  fake this boundary rather than exercising its behavior.
-- Extract a small core using the existing `PORTS`/functor pattern, with explicit
-  retry settings and fakeable refresh, cache-update, and delay operations.
-- Cover retry exhaustion, permanent failures, refresh failures, passing the
-  refreshed resource into the next attempt, upload/download state selection,
-  and cache-update ordering.
-
-### 2. Async upload queue
+### 1. Async upload queue
 
 - Location: `src/uploadQueue.ml`.
 - Queue scheduling and failure recovery lack a dedicated unit suite, while
@@ -31,7 +19,7 @@ Candidates are listed in suggested priority order.
   for capacity, empty selection, successful-entry deletion, failure restoring
   `ToUpload`, and draining pending uploads before pool shutdown.
 
-### 3. OAuth request execution
+### 2. OAuth request execution
 
 - Location: `src/oauth2.ml`, `do_request`.
 - Request recovery combines global context, authenticated sessions, token
@@ -43,7 +31,7 @@ Candidates are listed in suggested priority order.
   invalid-token rejection, proxy refresh limits, and persistence only when the
   access token changes.
 
-### 4. Memory-cache persistence
+### 3. Memory-cache persistence
 
 - Location: `src/memoryCache.ml`, `setup`, `flush_db`, and flush-thread lifecycle.
 - Persistence ordering and dirty-state handling lack direct coverage. Shared
@@ -54,7 +42,7 @@ Candidates are listed in suggested priority order.
   during flushing, stop behavior, and restoration of persisted metadata,
   resources, upload entries, and identifier counters.
 
-### 5. Background folder fetching
+### 4. Background folder fetching
 
 - Location: `src/backgroundFolderFetching.ml`.
 - A small follow-up candidate for testing folder selection, callback dispatch,

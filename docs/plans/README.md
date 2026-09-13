@@ -2,7 +2,7 @@
 
 Active plans:
 
-- None
+- [Drive Resource Retry Extraction](drive-resource-retry-extraction/plan.md)
 
 Backlog:
 
