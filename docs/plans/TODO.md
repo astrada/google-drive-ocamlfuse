@@ -8,18 +8,7 @@ plans into `docs/plans/archive/`.
 
 Candidates are listed in suggested priority order.
 
-### 1. Async upload queue
-
-- Location: `src/uploadQueue.ml`.
-- Queue scheduling and failure recovery lack a dedicated unit suite, while
-  upload dispatch and execution already have extracted, tested cores.
-- Separate enqueue policy, individual worker execution, and drain decisions
-  from the polling loop, global state, and concrete thread pool.
-- Cover duplicate enqueue suppression, bounded and unlimited queues, waiting
-  for capacity, empty selection, successful-entry deletion, failure restoring
-  `ToUpload`, and draining pending uploads before pool shutdown.
-
-### 2. OAuth request execution
+### 1. OAuth request execution
 
 - Location: `src/oauth2.ml`, `do_request`.
 - Request recovery combines global context, authenticated sessions, token
@@ -31,7 +20,7 @@ Candidates are listed in suggested priority order.
   invalid-token rejection, proxy refresh limits, and persistence only when the
   access token changes.
 
-### 3. Memory-cache persistence
+### 2. Memory-cache persistence
 
 - Location: `src/memoryCache.ml`, `setup`, `flush_db`, and flush-thread lifecycle.
 - Persistence ordering and dirty-state handling lack direct coverage. Shared
@@ -42,7 +31,7 @@ Candidates are listed in suggested priority order.
   during flushing, stop behavior, and restoration of persisted metadata,
   resources, upload entries, and identifier counters.
 
-### 4. Background folder fetching
+### 3. Background folder fetching
 
 - Location: `src/backgroundFolderFetching.ml`.
 - A small follow-up candidate for testing folder selection, callback dispatch,
