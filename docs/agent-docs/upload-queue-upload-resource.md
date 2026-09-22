@@ -1,9 +1,10 @@
-# `UploadQueue.upload_resource`
+# Async upload queue dispatch and worker
 
 ## Purpose
 
-`UploadQueue.upload_resource` is the poll-thread helper that advances one queued
-upload entry into actual worker execution.
+`UploadQueueCore.dispatch_next` selects one entry and submits its worker.
+`UploadQueueCore.execute_entry` owns the queue-state transitions around the
+upload callback. `src/uploadQueue.ml` supplies the cache and thread-pool ports.
 
 It sits between:
 
@@ -22,48 +23,30 @@ So this helper owns one-entry selection and worker handoff.
 
 ## Internal Status And Effective Signature
 
-`upload_resource` is internal to `src/uploadQueue.ml`. It is not exposed in
+The core operations are internal and are not exposed in
 `src/uploadQueue.mli`.
 
 Its effective shape is:
 
 ```ocaml
-val upload_resource : CacheData.t -> unit
+val dispatch_next : runtime -> CacheData.t -> unit
+val execute_entry : runtime -> CacheData.t -> CacheData.UploadEntry.t -> unit
 ```
 
-The input is the cache handle. Everything else comes from the global
-`ConcurrentUploadQueue` runtime state installed by `start_async_upload_thread`.
+The core receives its runtime capabilities explicitly. Production builds them
+from the installed `ConcurrentUploadQueue` state and the worker pool.
 
-## Entire Implementation
+## Core Dispatch Implementation
 
 ```ocaml
-let upload_resource cache =
-  let d = ConcurrentUploadQueue.get () in
-  let upload = d.upload_resource_by_id in
-  let upload_entry = Cache.UploadQueue.select_next_resource cache in
-  let do_work e =
-    let entry_id = e.CacheData.UploadEntry.id in
-    let resource_id = e.CacheData.UploadEntry.resource_id in
-    Utils.log_with_header "Uploading queued entry (id=%Ld) resource_id=%Ld.\n%!"
-      entry_id resource_id;
-    Cache.UploadQueue.update_entry_state cache
-      CacheData.UploadEntry.State.Uploading entry_id;
-    (try upload resource_id
-     with e ->
-       Utils.log_with_header "Upload failed for queued entry (id=%Ld).\n%!"
-         entry_id;
-       Cache.UploadQueue.update_entry_state cache
-         CacheData.UploadEntry.State.ToUpload entry_id;
-       raise e);
-    Utils.log_with_header "Removing queued entry (id=%Ld).\n%!" entry_id;
-    Cache.UploadQueue.delete_upload_entry cache e
-  in
-  match upload_entry with
-  | Some e -> ThreadPool.add_work do_work e d.thread_pool
+let dispatch_next runtime cache =
+  match P.select_next_resource cache with
   | None -> ()
+  | Some entry -> runtime.submit (fun () -> execute_entry runtime cache entry)
 ```
 
-That is the whole helper.
+The selected entry is not changed until the submitted closure runs. Production
+adapts the closure to `ThreadPool.add_work`.
 
 ## High-Level Flow
 
@@ -91,7 +74,7 @@ let d = ConcurrentUploadQueue.get () in
 let upload = d.upload_resource_by_id in
 ```
 
-So `upload_resource` does not receive its worker callback or thread pool as
+So `dispatch_next` does not receive its worker callback or thread pool as
 explicit arguments. Both come from the runtime record installed earlier by
 `start_async_upload_thread`.
 
@@ -181,7 +164,7 @@ upload resource_id
 Two details matter:
 
 - the callback receives the cache resource id, not the remote Drive file id
-- `UploadQueue.upload_resource` does not know anything about visible paths or
+- `UploadQueueCore.execute_entry` does not know anything about visible paths or
   request/session machinery itself
 
 In the production path, the callback is `Drive.upload_resource_by_id`, which
@@ -222,7 +205,7 @@ ThreadPool.add_work do_work e d.thread_pool
 while `pending_threads >= max_threads` and starts a new worker once a slot is
 free.
 
-So `UploadQueue.upload_resource` can block the poll thread while the worker pool
+So `UploadQueueCore.execute_entry` can block the poll thread while the worker pool
 is full.
 
 See `docs/agent-docs/thread-pool-add-work.md` for the generic thread-pool
@@ -231,7 +214,7 @@ release.
 
 ## Relationship To `Drive.upload_resource_by_id`
 
-`UploadQueue.upload_resource` and `Drive.upload_resource_by_id` own adjacent but
+`UploadQueueCore.execute_entry` and `Drive.upload_resource_by_id` own adjacent but
 different layers.
 
 This helper owns:
@@ -258,9 +241,9 @@ thread-pool slot before the exception escapes the thread.
 That means the queue entry is made selectable again without wedging worker-slot
 accounting at the thread-pool layer.
 
-## What `UploadQueue.upload_resource` Does Not Do
+## What the queue worker does not do
 
-`UploadQueue.upload_resource` does not:
+`UploadQueueCore.execute_entry` does not:
 
 - insert upload-queue entries
 - choose whether async upload is enabled
@@ -284,7 +267,7 @@ It only advances one queued upload entry into worker execution.
 
 ## Source Pointers
 
-- `src/uploadQueue.ml`: `upload_resource`
+- `src/uploadQueueCore.ml`: `dispatch_next` and `execute_entry`
 - `src/uploadQueue.ml`: `poll_upload_queue`
 - `src/uploadQueue.ml`: `start_async_upload_thread`
 - `src/driveUploadWorkerBridge.ml`: queued-resource callback behavior

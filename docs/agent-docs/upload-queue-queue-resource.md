@@ -38,65 +38,20 @@ The parameters are:
 The helper is synchronous and returns `unit`. It does not return a queue entry
 handle to the caller.
 
-## Entire Implementation
+## Production Adapter
 
-The implementation is:
+The public helper delegates to `UploadQueueCore`:
 
 ```ocaml
 let queue_resource cache config resource =
-  let resource_id = resource.CacheData.Resource.id in
-  let wait_for_slot () =
-    let check () =
-      let max_length = config.Config.async_upload_queue_max_length in
-      let entries = Cache.UploadQueue.count_entries cache in
-      if entries >= max_length then
-        Utils.log_with_header
-          "Waiting for pending uploads (%d) to get below the limit (%d)\n%!"
-          entries max_length
-      else (
-        Utils.log_with_header "Pending uploads (%d) below the limit (%d)\n%!"
-          entries max_length;
-        raise Exit)
-    in
-    try
-      while true do
-        check ();
-        Thread.delay 1.0
-      done
-    with Exit -> ()
-  in
-  let queue_r () =
-    let upload_entry =
-      {
-        CacheData.UploadEntry.id = 0L;
-        resource_id;
-        state = CacheData.UploadEntry.State.(to_string ToUpload);
-        last_update = Unix.gettimeofday ();
-      }
-    in
-    let inserted_upload_entry =
-      Cache.UploadQueue.insert_upload_entry cache upload_entry
-    in
-    Utils.log_with_header
-      "END: Resource id=%Ld queued for uploading (entry id=%Ld)\n%!" resource_id
-      inserted_upload_entry.CacheData.UploadEntry.id
-  in
-  Utils.log_with_header "BEGIN: Queue resource id=%Ld for uploading\n%!"
-    resource_id;
-  let upload_entry_with_resource_id =
-    Cache.UploadQueue.select_with_resource_id cache resource_id
-  in
-  match upload_entry_with_resource_id with
-  | None ->
-      if config.Config.async_upload_queue_max_length > 0 then wait_for_slot ();
-      queue_r ()
-  | Some e ->
-      Utils.log_with_header
-        "END: Resource with id=%Ld already queued (entry id=%Ld)\n%!"
-        resource_id e.CacheData.UploadEntry.id
+  Core.queue_resource cache
+    ~max_length:config.Config.async_upload_queue_max_length resource
 ```
 
-That is the whole control flow.
+`UploadQueueCore.Make` owns duplicate suppression, capacity waits, entry
+construction, and insertion. It receives cache operations, the clock, and the
+delay function through ports. Production supplies `Cache.UploadQueue`,
+`Unix.gettimeofday`, and `Thread.delay`; tests replace them with fakes.
 
 ## High-Level Flow
 
@@ -289,13 +244,13 @@ for the queue row.
 Rows inserted here are later consumed by:
 
 - `UploadQueue.poll_upload_queue`
-- `UploadQueue.upload_resource`
+- `UploadQueueCore.dispatch_next`
 
 The split is:
 
 - `queue_resource`: persist and deduplicate the row
 - `poll_upload_queue`: decide when to attempt dispatch
-- `upload_resource`: take one selected row and hand it to a worker thread
+- `UploadQueueCore.dispatch_next`: take one selected row and hand it to a worker thread
 
 See `docs/agent-docs/upload-queue-poll-upload-queue.md` and
 `docs/agent-docs/upload-queue-upload-resource.md` for those later stages.

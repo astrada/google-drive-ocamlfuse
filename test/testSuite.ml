@@ -38,6 +38,7 @@ let _ =
            TestDriveDirectoryReads.suite;
            TestBuffering.suite;
            TestThreadPool.suite;
+           TestUploadQueue.suite;
            TestBufferPool.suite;
            TestUtils.suite;
          ]

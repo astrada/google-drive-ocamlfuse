@@ -525,6 +525,12 @@ The testing approach is intentionally mixed:
 This gives good coverage of startup/shutdown sequencing without requiring live
 Drive access or a mounted FUSE filesystem.
 
+The async upload queue follows the same dependency-injection pattern through
+`UploadQueueCore.Make`: enqueue policy, worker state transitions, polling, and
+draining run against cache, clock, delay, and worker-lifecycle ports. The
+production `UploadQueue` module supplies the cache backend, thread pool, global
+stop state, and real timing functions.
+
 ## Concurrency Model
 
 The codebase uses OCaml system threads plus mutable global state.

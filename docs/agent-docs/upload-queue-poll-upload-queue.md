@@ -2,7 +2,8 @@
 
 ## Purpose
 
-`UploadQueue.poll_upload_queue` is the long-lived async-upload poll loop.
+`UploadQueue.poll_upload_queue` adapts production state to
+`UploadQueueCore.run`, which drives the long-lived async-upload poll loop.
 
 It is the thread entrypoint started by `UploadQueue.start_async_upload_thread`.
 This note owns the two behaviors that matter most:
@@ -10,9 +11,8 @@ This note owns the two behaviors that matter most:
 - normal runtime pacing for async upload dispatch
 - the shutdown-drain contract for the async upload subsystem
 
-It does not upload a resource directly. It repeatedly calls the narrower helper
-`upload_resource cache` and decides when the poll thread should keep running,
-start draining, or exit.
+It does not upload a resource directly. `UploadQueueCore.poll_step` decides
+when to continue polling, start draining, or finish.
 
 ## Internal Status And Effective Signature
 
@@ -28,32 +28,16 @@ val poll_upload_queue : CacheData.t -> unit
 The input is the cache handle. Other runtime state, including the stop flag and
 thread pool, is read through `ConcurrentUploadQueue`.
 
-## Entire Implementation
+## Production Adapter and Core Loop
 
 ```ocaml
-let poll_upload_queue cache =
-  let check () =
-    let d = ConcurrentUploadQueue.get () in
-    if d.stop_async_upload then (
-      let entries = Cache.UploadQueue.count_entries cache in
-      Utils.log_with_header "Waiting for pending uploads (%d)\n%!" entries;
-      if entries = 0 then raise Exit)
-  in
-  try
-    while true do
-      check ();
-      Thread.delay 1.0;
-      upload_resource cache
-    done
-  with Exit ->
-    let d = ConcurrentUploadQueue.get () in
-    Utils.log_with_header "Waiting for pending upload threads (%d)...%!"
-      (ThreadPool.pending_threads d.thread_pool);
-    ThreadPool.shutdown d.thread_pool;
-    Utils.log_message "done\n%!"
+let poll_upload_queue cache = Core.run (make_runtime ()) cache
 ```
 
-That is the whole loop.
+`poll_step` returns `Continue` after a one-second delay and one dispatch, or
+`Stop` when shutdown was requested and the total queue count is zero. `run`
+repeats steps and shuts down the pool after normal drain or an `Exit`, matching
+the previous exception boundary. Other exceptions escape without shutdown.
 
 ## High-Level Flow
 
@@ -63,7 +47,7 @@ At a high level, the poll thread does this:
 2. if so, count current queue rows
 3. if shutdown was requested and the queue is empty, exit the loop
 4. otherwise sleep for one second
-5. call `upload_resource cache` once
+5. call `UploadQueueCore.dispatch_next` once
 6. after loop exit, shut down the worker pool
 
 So this helper owns pacing and drain semantics, not per-entry worker logic.
@@ -75,7 +59,7 @@ In the ordinary case, `stop_async_upload = false`, so `check ()` does nothing.
 Each loop iteration then does exactly this:
 
 1. sleep for one second
-2. try one dispatch through `upload_resource cache`
+2. try one dispatch through `UploadQueueCore.dispatch_next runtime cache`
 
 Two consequences follow directly:
 
@@ -102,12 +86,12 @@ That matters for both throughput and shutdown behavior:
 
 There is no condition variable or wake-up signal for new queue entries here.
 
-## Relationship To `upload_resource`
+## Relationship To `UploadQueueCore.dispatch_next`
 
 After each sleep, the loop calls:
 
 ```ocaml
-upload_resource cache
+UploadQueueCore.dispatch_next runtime cache
 ```
 
 That helper owns the next narrower layer:
@@ -119,8 +103,8 @@ That helper owns the next narrower layer:
 
 So the split is simple:
 
-- `poll_upload_queue`: when to attempt dispatch
-- `upload_resource`: what to do with one selected entry
+- `UploadQueueCore.poll_step`: when to attempt dispatch
+- `UploadQueueCore.dispatch_next`: what to do with one selected entry
 
 See `docs/agent-docs/upload-queue-upload-resource.md` for that per-entry
 dispatch helper.
@@ -216,7 +200,7 @@ the count logged immediately before that join step.
 
 ## Interaction With Worker-Pool Saturation
 
-`poll_upload_queue` itself calls `upload_resource cache`, and that helper may
+`poll_upload_queue` itself calls `UploadQueueCore.dispatch_next runtime cache`, and that helper may
 block inside `ThreadPool.add_work` while the pool is full.
 
 So the poll loop's pacing is shaped by both:
@@ -236,7 +220,7 @@ If the stop flag is not set and the queue is empty, the helper does not log or
 raise. It simply:
 
 1. sleeps
-2. calls `upload_resource cache`
+2. calls `UploadQueueCore.dispatch_next runtime cache`
 3. lets that helper return `()`
 4. repeats
 
@@ -269,7 +253,7 @@ It only paces and terminates the async upload poll thread.
 ## Source Pointers
 
 - `src/uploadQueue.ml`: `poll_upload_queue`
-- `src/uploadQueue.ml`: `upload_resource`
+- `src/uploadQueueCore.ml`: `poll_step`, `dispatch_next`, and `run`
 - `src/uploadQueue.ml`: `start_async_upload_thread`
 - `src/uploadQueue.ml`: `stop_async_upload_thread`
 - `src/gdfuseFlow.ml`: shutdown path that later joins the poll thread

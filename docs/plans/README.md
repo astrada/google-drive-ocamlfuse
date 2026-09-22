@@ -2,7 +2,7 @@
 
 Active plans:
 
-- [Async Upload Queue Extraction](async-upload-queue-extraction/plan.md)
+- None
 
 Backlog:
 

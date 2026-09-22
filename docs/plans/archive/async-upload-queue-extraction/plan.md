@@ -6,8 +6,8 @@ Make enqueue policy, individual upload jobs, and queue draining independently
 testable without global context, real threads, sleeps, or a database. Preserve
 the existing `UploadQueue` public API and production behavior.
 
-This is the active plan for the async upload queue candidate from the
-testability backlog. Implementation has not started.
+This plan completed the async upload queue candidate from the testability
+backlog.
 
 ## Current Behavior
 
@@ -129,19 +129,19 @@ atomicity, scheduler fairness, database persistence, or thread safety.
 
 ## Implementation Sequence
 
-- [ ] Add the core interface and implementation, preserving exception scopes
+- [x] Add the core interface and implementation, preserving exception scopes
   and operation order from `uploadQueue.ml`.
-- [ ] Add deterministic enqueue, worker, dispatch, and drain tests, including
+- [x] Add deterministic enqueue, worker, dispatch, and drain tests, including
   the full scripted run-to-shutdown path.
-- [ ] Wire `UploadQueue` to the core through concrete cache/time adapters and
+- [x] Wire `UploadQueue` to the core through concrete cache/time adapters and
   lifecycle closures. Keep startup, stop signaling, and public signatures.
-- [ ] Register the suite and review the diff for moved policy that still
+- [x] Register the suite and review the diff for moved policy that still
   accesses globals or starts real threads in tests.
-- [ ] Update affected `docs/agent-docs/upload-queue-*.md` pages and architecture
+- [x] Update affected `docs/agent-docs/upload-queue-*.md` pages and architecture
   references to describe the resulting ownership and call flow. Configuration
   semantics stay unchanged, so no configuration wiki change is expected.
-- [ ] Format changed OCaml files with the repository's ocamlformat settings.
-- [ ] Run `dune build @install`, then `dune runtest`, sequentially.
+- [x] Format changed OCaml files with the repository's ocamlformat settings.
+- [x] Run `dune build @install`, then `dune runtest`, sequentially.
 
 ## Acceptance and Validation
 
@@ -156,6 +156,6 @@ an async upload and unmount with pending uploads outside the sandbox; report
 whether that validation was performed rather than implying unit tests cover
 the real mount lifecycle.
 
-Completion requires the extracted core, production wiring, registered tests,
-current architecture documentation, and successful build/test checks. Then
-move this plan to `docs/plans/archive/` and update the plan indexes.
+Validation passed with `dune build @install` and `dune runtest` (370 tests).
+No live Drive/FUSE mount was available for a manual async-upload and pending
+upload unmount check.

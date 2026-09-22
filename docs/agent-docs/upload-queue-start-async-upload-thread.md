@@ -62,7 +62,8 @@ At a high level, startup does this:
 2. set `stop_async_upload = false`
 3. create the worker thread pool
 4. publish the runtime record through `ConcurrentUploadQueue.set`
-5. spawn the poll thread with `Thread.create poll_upload_queue cache`
+5. spawn the adapter thread with `Thread.create poll_upload_queue cache`; it
+   runs the `UploadQueueCore` poll loop
 6. store the resulting thread handle in `Context.async_upload_thread`
 
 ## Installed Runtime State

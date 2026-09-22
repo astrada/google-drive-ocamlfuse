@@ -1,5 +1,9 @@
 # Archived Plans
 
+- `async-upload-queue-extraction/plan.md`: archived completed plan for
+  extracting async upload enqueue policy, worker execution, polling, and drain
+  behavior into a deterministic, dependency-injected core.
+
 - `otoml-migration/plan.md`: archived staged plan to migrate config handling
   from the legacy `key=value` format to TOML using `otoml`.
 - `otoml-migration/implementation-checklist.md`: archived file-by-file
