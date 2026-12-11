@@ -68,6 +68,7 @@ module FakePorts = struct
   let context_metadata = ref None
   let db_metadata = ref None
   let metadata_valid = ref true
+  let lock_busy = ref false
   let cache_size = ref 42L
   let start_tokens = ref []
   let probe_tokens = ref []
@@ -85,6 +86,7 @@ module FakePorts = struct
     context_metadata := None;
     db_metadata := None;
     metadata_valid := true;
+    lock_busy := false;
     cache_size := 42L;
     start_tokens := [];
     probe_tokens := [];
@@ -113,6 +115,14 @@ module FakePorts = struct
   let with_metadata_lock f =
     record "lock";
     f ()
+
+  let try_with_metadata_lock f =
+    if !lock_busy then (
+      record "lock_busy";
+      None)
+    else (
+      record "lock";
+      Some (f ()))
 
   let get_context_metadata () =
     record "get_context";
@@ -284,6 +294,29 @@ let test_valid_context_metadata_returns_immediately () =
   assert_equal metadata (get_metadata ());
   assert_equal [ "lock"; "get_context"; "metadata_is_valid" ] !FakePorts.trace
 
+let test_busy_lock_serves_cached_metadata_without_refreshing () =
+  FakePorts.reset ();
+  let metadata = make_metadata () in
+  FakePorts.context_metadata := Some metadata;
+  FakePorts.metadata_valid := false;
+  FakePorts.lock_busy := true;
+  assert_equal metadata (get_metadata ());
+  assert_equal [ "lock_busy"; "get_context" ] !FakePorts.trace
+
+let test_busy_lock_without_cached_metadata_waits_and_refreshes () =
+  FakePorts.reset ();
+  FakePorts.lock_busy := true;
+  FakePorts.start_tokens := [ "fresh" ];
+  FakePorts.probe_tokens := [ "fresh" ];
+  let metadata = get_metadata () in
+  assert_equal "fresh" metadata.CacheData.Metadata.start_page_token;
+  (match !FakePorts.trace with
+  | "lock_busy" :: "get_context" :: "lock" :: _ -> ()
+  | trace ->
+      assert_failure
+        ("expected to wait for the lock, got: " ^ String.concat ", " trace));
+  assert_has_event "run_request" !FakePorts.trace
+
 let test_db_metadata_is_resynced_and_stored_in_context () =
   FakePorts.reset ();
   FakePorts.context_metadata := None;
@@ -433,6 +466,10 @@ let suite =
          >:: test_valid_context_metadata_returns_immediately;
          "db metadata is resynced and stored in context"
          >:: test_db_metadata_is_resynced_and_stored_in_context;
+         "busy lock serves cached metadata without refreshing"
+         >:: test_busy_lock_serves_cached_metadata_without_refreshing;
+         "busy lock without cached metadata waits and refreshes"
+         >:: test_busy_lock_without_cached_metadata_waits_and_refreshes;
          "missing metadata refreshes from drive"
          >:: test_missing_metadata_refreshes_from_drive;
          "stale metadata with no changes updates timestamps"

@@ -13,6 +13,7 @@ type runtime = DriveRuntime.base = { cache : CacheData.t; config : Config.t }
 
 module type PORTS = sig
   val with_metadata_lock : (unit -> 'a) -> 'a
+  val try_with_metadata_lock : (unit -> 'a) -> 'a option
   val get_context_metadata : unit -> CacheData.Metadata.t option
   val set_context_metadata : CacheData.Metadata.t option -> unit
   val select_metadata : CacheData.t -> CacheData.Metadata.t option
@@ -319,20 +320,32 @@ module Make (P : PORTS) = struct
      refresh lock or start a network request. *)
   let get_cached_metadata () = P.get_context_metadata ()
 
+  let load_or_refresh_metadata runtime () =
+    match load_metadata runtime with
+    | None ->
+        Utils.log_with_header "END: Getting metadata: Not found\n%!";
+        P.run_request (refresh_metadata runtime None)
+    | Some metadata ->
+        if
+          P.metadata_is_valid runtime.config.Config.metadata_cache_time metadata
+        then (
+          Utils.log_with_header "END: Getting metadata: Valid\n%!";
+          metadata)
+        else (
+          Utils.log_with_header "END: Getting metadata: Not valid\n%!";
+          P.run_request (refresh_metadata runtime (Some metadata)))
+
+  (* A thread holding the metadata lock is usually refreshing over the network.
+     Serve the in-memory metadata rather than queue behind it, and wait only
+     when there is none yet. *)
   let get_metadata runtime =
-    P.with_metadata_lock (fun () ->
-        match load_metadata runtime with
-        | None ->
-            Utils.log_with_header "END: Getting metadata: Not found\n%!";
-            P.run_request (refresh_metadata runtime None)
+    match P.try_with_metadata_lock (load_or_refresh_metadata runtime) with
+    | Some metadata -> metadata
+    | None -> (
+        match P.get_context_metadata () with
         | Some metadata ->
-            if
-              P.metadata_is_valid runtime.config.Config.metadata_cache_time
-                metadata
-            then (
-              Utils.log_with_header "END: Getting metadata: Valid\n%!";
-              metadata)
-            else (
-              Utils.log_with_header "END: Getting metadata: Not valid\n%!";
-              P.run_request (refresh_metadata runtime (Some metadata))))
+            Utils.log_with_header
+              "Getting metadata: metadata lock busy, using cached metadata\n%!";
+            metadata
+        | None -> P.with_metadata_lock (load_or_refresh_metadata runtime))
 end

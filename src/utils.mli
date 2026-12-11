@@ -27,6 +27,9 @@ val log_buffer :
   unit
 
 val with_lock : Mutex.t -> (unit -> 'a) -> 'a
+
+(* Runs f holding m if m is free, without waiting for it; None if m is held. *)
+val try_with_lock : Mutex.t -> (unit -> 'a) -> 'a option
 val try_with_m : ('a -> 'b) -> (exn -> 'a -> 'b) -> 'a -> 'b
 val raise_m : exn -> 'a -> 'b
 

@@ -99,6 +99,10 @@ let with_lock m f =
       f ())
     (fun () -> Mutex.unlock m)
 
+let try_with_lock m f =
+  if Mutex.try_lock m then Some (try_finally f (fun () -> Mutex.unlock m))
+  else None
+
 (* Monadic combinators *)
 
 (* Used to do a try/with on a monadic f: state parameter s is eta-expanded,
