@@ -57,7 +57,9 @@ The request field sets are defined at the top of `src/drive.ml`:
 
 At a high level, `DriveMetadataRefresh.get_metadata` does this:
 
-1. take `Context.metadata_lock`
+1. take `Context.metadata_lock` if it is free; if another thread holds it,
+   return the in-memory `Context.metadata` snapshot when there is one, and wait
+   for the lock only when there is not
 2. load metadata from `Context` if already present, otherwise from the cache DB
 3. if DB metadata was loaded, recompute `cache_size` from the filesystem
 4. check `Config.metadata_cache_time`
@@ -69,6 +71,12 @@ The lock matters because metadata refresh mutates both:
 
 - the global metadata snapshot
 - the cached resource graph that other operations consult
+
+Only one thread refreshes at a time. A refresh holds the lock across its Drive
+requests, so callers that arrive meanwhile get the snapshot from before the
+refresh instead of waiting as long as the network does: the same staleness a
+caller sees within `metadata_cache_time`. The thread that started the refresh
+still waits for it.
 
 ## Non-Refreshing Cached Access
 
@@ -92,9 +100,11 @@ Drive changes.
 
 ## Locking And Storage Layers
 
-The refresh module runs under the injected metadata lock. In production that is:
+The refresh module runs under the injected metadata lock. In production it is
+tried first, and waited for only when no snapshot is in memory:
 
 ```ocaml
+Utils.try_with_lock context.Context.metadata_lock (fun () -> ...)
 Utils.with_lock context.Context.metadata_lock (fun () -> ...)
 ```
 
@@ -387,6 +397,8 @@ invariants:
   diff
 - `get_cached_metadata` must remain free of freshness checks, DB access, metadata
   refresh locking, and network requests
+- `get_metadata` must not wait for the metadata lock while an in-memory snapshot
+  exists
 
 ## Related Docs
 

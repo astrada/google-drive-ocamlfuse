@@ -11,6 +11,7 @@ type runtime = DriveRuntime.base = { cache : CacheData.t; config : Config.t }
 
 module type PORTS = sig
   val with_metadata_lock : (unit -> 'a) -> 'a
+  val try_with_metadata_lock : (unit -> 'a) -> 'a option
   val get_context_metadata : unit -> CacheData.Metadata.t option
   val set_context_metadata : CacheData.Metadata.t option -> unit
   val select_metadata : CacheData.t -> CacheData.Metadata.t option
@@ -65,6 +66,9 @@ module type PORTS = sig
 end
 
 module Make (P : PORTS) : sig
+  (* Returns metadata, refreshing it from Drive once it is stale. While another
+     thread holds the metadata lock, returns the in-memory metadata instead of
+     waiting, if there is any. *)
   val get_metadata : runtime -> CacheData.Metadata.t
 
   (* Returns the in-memory cached metadata without checking freshness, accessing

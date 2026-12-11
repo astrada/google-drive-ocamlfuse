@@ -410,6 +410,10 @@ module DriveMetadataRefreshPorts = struct
     let context = Context.get_ctx () in
     Utils.with_lock context.Context.metadata_lock f
 
+  let try_with_metadata_lock f =
+    let context = Context.get_ctx () in
+    Utils.try_with_lock context.Context.metadata_lock f
+
   let get_context_metadata () = (Context.get_ctx ()).Context.metadata
 
   let set_context_metadata metadata =
