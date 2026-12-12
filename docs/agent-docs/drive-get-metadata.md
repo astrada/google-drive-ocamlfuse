@@ -73,10 +73,15 @@ The lock matters because metadata refresh mutates both:
 - the cached resource graph that other operations consult
 
 Only one thread refreshes at a time. A refresh holds the lock across its Drive
-requests, so callers that arrive meanwhile get the snapshot from before the
-refresh instead of waiting as long as the network does: the same staleness a
-caller sees within `metadata_cache_time`. The thread that started the refresh
-still waits for it.
+requests, so callers that arrive meanwhile return the in-memory snapshot instead
+of waiting as long as the network does. That snapshot is the one that triggered
+the refresh, so it is already older than `metadata_cache_time`; callers accept
+that staleness rather than block. The same lock also serializes cache
+maintenance, so a busy lock does not always mean a refresh is in progress.
+Because a refresh updates the cached resource graph before it publishes the new
+snapshot, callers served this way can consult the graph while it is being
+updated and may observe stale or transiently inconsistent resource state. The
+thread that started the refresh still waits for it.
 
 ## Non-Refreshing Cached Access
 
