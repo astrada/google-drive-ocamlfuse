@@ -68,3 +68,7 @@
 - `drive-resource-retry-extraction/plan.md`: archived completed plan for
   extracting resource-specific retry policy, metadata-refresh ordering, and
   original-resource state selection into `DriveResourceRetry`.
+
+- `oauth2-request-execution-extraction/plan.md`: archived completed plan for
+  extracting OAuth session execution, retry classification, proxy refresh, and
+  conditional token persistence into `Oauth2Request`.

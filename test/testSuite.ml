@@ -10,6 +10,7 @@ let _ =
            TestGdfuseApp.suite;
            TestGdfuseFlow.suite;
            TestGdfuseFuseNative.suite;
+           TestOauth2Request.suite;
            TestDriveCacheMaintenance.suite;
            TestDriveDownloads.suite;
            TestDriveStreaming.suite;

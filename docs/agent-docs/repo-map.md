@@ -408,9 +408,13 @@ The `Makefile` is only a small wrapper around these dune commands.
 ### OAuth / HTTP
 
 - `src/oauth2.ml`
-  - Request wrapper for authenticated Google API calls.
-  - Token refresh and retry logic.
+  - Request entrypoint for authenticated Google API calls.
+  - Production wiring for `Oauth2Request`.
   - Interactive, headless, device, and loopback OAuth flows.
+
+- `src/oauth2Request.ml`
+  - Session execution and recovery policy for authenticated requests.
+  - Token persistence, proxy refresh, retry classification, and delay hooks.
 
 - `src/loopbackServer.ml`
   - Local HTTP callback server for OAuth loopback flow.
@@ -461,6 +465,7 @@ Current tests are in:
 - `test/testDriveViews.ml`
 - `test/testGdfuseCli.ml`
 - `test/testGdfuseFlow.ml`
+- `test/testOauth2Request.ml`
 - `test/testThreadPool.ml`
 - `test/testUtils.ml`
 

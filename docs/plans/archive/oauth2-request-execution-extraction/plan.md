@@ -7,7 +7,22 @@ Extract the session execution and recovery policy currently implemented by
 coverage. Preserve the existing `Oauth2.do_request` call shape, exception
 identity, retry behavior, and token-persistence behavior.
 
-Status: proposed.
+Status: completed.
+
+## Completion And Validation
+
+- Added `Oauth2Request` and production ports in `Oauth2`; `Oauth2.do_request`
+  and `Oauth2.InvalidRefreshToken` retain their existing public shape and
+  exception identity.
+- Added `test/testOauth2Request.ml` covering transient retries and exhaustion,
+  offline and non-retryable failures, invalid refresh tokens, proxy refresh
+  limits, conditional token persistence, and recovery-handler placement.
+- Updated agent documentation for the new module ownership and test map.
+- Formatted touched OCaml files with the checked-in ocamlformat settings.
+- `dune build @install` passed.
+- `dune runtest` passed: 403 tests.
+- `git diff --check` passed.
+- No live Drive/FUSE or OAuth validation was run.
 
 ## Current Behavior And Scope
 
@@ -111,6 +126,7 @@ module type PORTS = sig
   val refresh_token : unit -> string
   val client_id : unit -> string
   val client_secret : unit -> string
+  val proxy_mode : string
   val save_access_token : string -> unit
   val refresh_proxy_access_token : unit -> unit
   val max_retries : unit -> int
@@ -145,6 +161,7 @@ of the current `do_request` body:
   with the context's GAPI config and curl state.
 - `last_access_token`, `refresh_token`, `client_id`, and `client_secret` read
   from the current context's state/config lenses.
+- `proxy_mode = GaeProxy.gae_proxy_mode`.
 - `save_access_token` updates the current context's `last_access_token` lens and
   calls `Context.save_state_from_context`.
 - `refresh_proxy_access_token = GaeProxy.refresh_access_token`.

@@ -95,7 +95,8 @@ paths, the concrete upload-attempt path, and the xattr paths are separated:
   `DriveMetadataMutationPorts`, `DriveUploadDispatchPorts`,
   `DriveUploadWorkerBridgePorts`, `DriveUploadPorts`, and `DriveXattrPorts`,
   builds shared or specialized runtimes from `Context`, and executes those
-  sessions through `Oauth2.do_request`
+  sessions through `Oauth2.do_request`, whose session execution and recovery
+  policy live in `Oauth2Request`
 
 The design is stateful. A global `Context.t` stores the current config, state,
 cache handle, memory buffers, locks, and background threads.
@@ -250,7 +251,11 @@ the cache directory, keyed by Drive `remote_id`.
 
 Most remote operations run through:
 
-- `Oauth2.do_request`: authenticated request wrapper
+- `Oauth2.do_request`: authenticated request wrapper; production wiring for
+  `Oauth2Request`
+- `Oauth2Request`: session execution and recovery policy for authenticated
+  requests, including retry classification, token persistence, proxy refresh,
+  and delays
 - `DriveRequestHandling`: Drive-specific exception mapping and default retries,
   exposed to production wiring through the `Drive` helper aliases
 
@@ -263,8 +268,10 @@ the existing `Drive` callback shape; see
 
 Retry handling is split:
 
-- CURL/network failures and temporary API errors are retried
-- auth failures trigger refresh logic
+- `Oauth2Request` retries CURL/network failures and temporary API errors and
+  handles auth refresh decisions for the outer authenticated request session
+- `DriveRequestHandling` maps Drive API exceptions and owns the inner default
+  retry policy
 - permanent API failures are mapped to repository-specific exceptions such as
   `File_not_found` or `Permission_denied`
 
@@ -500,6 +507,7 @@ OAuth support is broader than a simple browser flow:
 Main modules:
 
 - `src/oauth2.ml`
+- `src/oauth2Request.ml`
 - `src/loopbackServer.ml`
 - `src/gaeProxy.ml`
 

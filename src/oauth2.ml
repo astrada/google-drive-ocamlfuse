@@ -3,109 +3,50 @@ open GapiLens.Infix
 open GapiMonad
 open GapiMonad.SessionM.Infix
 
-exception InvalidRefreshToken
+exception InvalidRefreshToken = Oauth2Request.InvalidRefreshToken
 
 let scope = [ GapiDriveV2Service.Scope.drive ]
 
 (* Gapi request wrapper *)
-let do_request go =
-  let update_state session =
+module Oauth2RequestPorts = struct
+  let run_session ~access_token ~refresh_token go =
     let context = Context.get_ctx () in
-    let state = context |. Context.state_lens in
-    let access_token =
-      session |. GapiConversation.Session.auth
-      |. GapiConversation.Session.oauth2 |. GapiLens.option_get
-      |. GapiConversation.Session.oauth2_token
+    let config = context.Context.gapi_config in
+    let curl_state = context.Context.curl_state in
+    let auth_context =
+      GapiConversation.Session.OAuth2
+        { GapiConversation.Session.oauth2_token = access_token; refresh_token }
     in
-    if state.State.last_access_token <> access_token then
-      context
-      |> (Context.state_lens |-- State.last_access_token) ^= access_token
-      |> Context.save_state_from_context
-  in
-  let interact session =
-    let ((_, session') as result) = go session in
-    update_state session';
-    result
-  in
-  let rec try_request n =
-    try
-      let context = Context.get_ctx () in
-      let state = context |. Context.state_lens in
-      let config = context.Context.gapi_config in
-      let curl_state = context.Context.curl_state in
-      let auth_context =
-        GapiConversation.Session.OAuth2
-          {
-            GapiConversation.Session.oauth2_token =
-              state.State.last_access_token;
-            refresh_token = state.State.refresh_token;
-          }
-      in
-      GapiConversation.with_session ~auth_context config curl_state interact
-    with
-    | Failure message as e ->
-        let check_offline () =
-          ExtString.String.exists message "CURLE_COULDNT_RESOLVE_HOST"
-          || ExtString.String.exists message "CURLE_COULDNT_RESOLVE_PROXY"
-        in
-        let is_temporary_curl_error () =
-          ExtString.String.exists message "CURLE_OPERATION_TIMEOUTED"
-          || ExtString.String.exists message "CURLE_COULDNT_CONNECT"
-          || ExtString.String.exists message "CURLE_SSL_CONNECT_ERROR"
-          || ExtString.String.exists message "CURLE_SEND_ERROR"
-          || ExtString.String.exists message "CURLE_RECV_ERROR"
-        in
-        Utils.log_with_header "Error during request: %s\n%!" message;
-        if is_temporary_curl_error () && n < !Utils.max_retries then (
-          let n' = n + 1 in
-          Utils.log_with_header "Retrying (%d/%d)\n%!" n' !Utils.max_retries;
-          GapiUtils.wait_exponential_backoff n;
-          (* Retry on timeout *)
-          try_request n')
-        else if check_offline () then (
-          Utils.log_with_header "Offline\n%!";
-          raise e)
-        else (
-          Utils.log_with_header "Giving up\n%!";
-          raise e)
-    | GapiOAuth2.InvalidGrant _ | GapiOAuth2.InvalidRequest _
-    | GapiOAuth2.DeletedClient _ ->
-        (* These errors indicate that the refresh token is no longer valid, so we should not retry. *)
-        Utils.log_with_header "Invalid refresh token\n%!";
-        raise InvalidRefreshToken
-    | GapiRequest.Unauthorized _ | GapiRequest.RefreshTokenFailed _ ->
-        let context = Context.get_ctx () in
-        let config_lens = context |. Context.config_lens in
-        let client_id = config_lens |. Config.client_id in
-        let client_secret = config_lens |. Config.client_secret in
-        if
-          n > 0
-          || not
-               (client_id = GaeProxy.gae_proxy_mode
-               && client_secret = GaeProxy.gae_proxy_mode)
-        then failwith "Cannot access resource: Refreshing token was not enough";
-        GaeProxy.refresh_access_token ();
-        (* Retry with refreshed token *)
-        try_request (n + 1)
-    | Utils.Temporary_error as e ->
-        if n < !Utils.max_retries then (
-          let n' = n + 1 in
-          Utils.log_with_header "Retrying (%d/%d)\n%!" n' !Utils.max_retries;
-          GapiUtils.wait_exponential_backoff n;
-          (* Retry on timeout *)
-          try_request n')
-        else (
-          Utils.log_with_header "Giving up\n%!";
-          raise e)
-    | GapiService.ServiceError (_, e) ->
-        Utils.log_with_header "ServiceError\n%!";
-        let message =
-          e |> GapiError.RequestError.to_data_model
-          |> GapiJson.data_model_to_json |> Yojson.Safe.to_string
-        in
-        failwith message
-  in
-  try_request 0
+    GapiConversation.with_session ~auth_context config curl_state go
+
+  let last_access_token () =
+    (Context.get_ctx () |. Context.state_lens).State.last_access_token
+
+  let refresh_token () =
+    (Context.get_ctx () |. Context.state_lens).State.refresh_token
+
+  let client_id () =
+    Context.get_ctx () |. Context.config_lens |. Config.client_id
+
+  let client_secret () =
+    Context.get_ctx () |. Context.config_lens |. Config.client_secret
+
+  let proxy_mode = GaeProxy.gae_proxy_mode
+
+  let save_access_token access_token =
+    let context = Context.get_ctx () in
+    context
+    |> (Context.state_lens |-- State.last_access_token) ^= access_token
+    |> Context.save_state_from_context
+
+  let refresh_proxy_access_token = GaeProxy.refresh_access_token
+  let max_retries () = !Utils.max_retries
+  let wait_exponential_backoff = GapiUtils.wait_exponential_backoff
+end
+
+module Oauth2RequestOps = Oauth2Request.Make (Oauth2RequestPorts)
+
+let do_request = Oauth2RequestOps.do_request
 
 (* Get access token using the installed apps flow or print authorization URL
  * if headless mode is on or get access token using the device flow if device

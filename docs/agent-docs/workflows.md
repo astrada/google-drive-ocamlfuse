@@ -10,7 +10,7 @@ For most changes, inspect these files first:
 - `src/context.ml`
 - `src/cacheData.ml`
 - the backend module involved: `cache.ml`, `dbCache.ml`, `memoryCache.ml`,
-  `buffering.ml`, `uploadQueue.ml`, or `oauth2.ml`
+  `buffering.ml`, `uploadQueue.ml`, `oauth2.ml`, or `oauth2Request.ml`
 
 `Drive` is the public FUSE-facing entrypoint, and several filesystem cores live
 in dedicated modules. Broad assumptions are risky.
@@ -112,6 +112,7 @@ Edit:
 
 - `src/gdfuseFlow.ml`
 - `src/oauth2.ml`
+- `src/oauth2Request.ml`
 - `src/loopbackServer.ml`
 - `src/gaeProxy.ml`
 - `bin/gdfuseRuntimeDeps.ml`
@@ -249,6 +250,7 @@ Read:
 
 - `src/gdfuseFlow.ml`
 - `src/oauth2.ml`
+- `src/oauth2Request.ml`
 - `src/loopbackServer.ml`
 - `src/gaeProxy.ml`
 - `src/context.ml`
