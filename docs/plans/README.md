@@ -2,7 +2,7 @@
 
 Active plans:
 
-- None
+- [Extract OAuth Request Execution and Recovery Policy](oauth2-request-execution-extraction/plan.md)
 
 Backlog:
 

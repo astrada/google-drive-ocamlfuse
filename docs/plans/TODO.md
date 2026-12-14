@@ -8,19 +8,7 @@ plans into `docs/plans/archive/`.
 
 Candidates are listed in suggested priority order.
 
-### 1. OAuth request execution
-
-- Location: `src/oauth2.ml`, `do_request`.
-- Request recovery combines global context, authenticated sessions, token
-  persistence, proxy refresh, and backoff.
-- Isolate request execution and recovery policy behind narrow dependencies for
-  session execution, state access, token persistence, proxy refresh, and delays.
-  Keep interactive authorization flows outside this candidate's scope.
-- Cover transient-error retries and exhaustion, non-retryable failures,
-  invalid-token rejection, proxy refresh limits, and persistence only when the
-  access token changes.
-
-### 2. Memory-cache persistence
+### 1. Memory-cache persistence
 
 - Location: `src/memoryCache.ml`, `setup`, `flush_db`, and flush-thread lifecycle.
 - Persistence ordering and dirty-state handling lack direct coverage. Shared
@@ -31,7 +19,7 @@ Candidates are listed in suggested priority order.
   during flushing, stop behavior, and restoration of persisted metadata,
   resources, upload entries, and identifier counters.
 
-### 3. Background folder fetching
+### 2. Background folder fetching
 
 - Location: `src/backgroundFolderFetching.ml`.
 - A small follow-up candidate for testing folder selection, callback dispatch,
