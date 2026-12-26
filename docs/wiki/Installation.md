@@ -150,6 +150,39 @@ Installing OPAM on Debian/Raspbian can be a little difficult, because the defaul
     opam depext google-drive-ocamlfuse
     opam install google-drive-ocamlfuse
 
+### Building from a source checkout on Debian Trixie
+
+These steps build the current source tree in a dedicated OPAM switch, without
+using the PPA. Tested on LMDE 7 (based on Debian 13).
+
+1. Install OPAM and the development packages:
+
+        sudo apt install --no-install-recommends git build-essential opam libfuse3-dev libcurl4-gnutls-dev libsqlite3-dev libgmp-dev zlib1g-dev pkg-config m4
+
+1. Clone the repository (add `-b beta` to build the beta version):
+
+        git clone https://github.com/astrada/google-drive-ocamlfuse.git
+        cd google-drive-ocamlfuse
+
+1. Initialise OPAM and create the switch:
+
+        opam init --bare --no-setup
+        opam switch create gdfuse ocaml-base-compiler.5.3.0 --no-switch
+
+1. Install the OCaml dependencies:
+
+        opam install . --switch=gdfuse --deps-only --with-test --no-depexts
+
+1. Build, test, and install the executable in `~/.local/bin`:
+
+        opam exec --switch=gdfuse -- dune build @install
+        opam exec --switch=gdfuse -- dune runtest
+        opam exec --switch=gdfuse -- dune install --prefix ~/.local --sections bin google-drive-ocamlfuse
+
+With `--no-depexts`, OPAM doesn't install missing system packages. If a
+dependency fails to build because a library is missing, install the
+corresponding `-dev` package and run the command again.
+
 ### Installing with OPAM on Fedora Linux
 
 Also works on Nobara Linux and Ultramarine Linux. Last tested on Fedora 43.
