@@ -69,11 +69,20 @@ There shouldn't be any security issue with such a configuration, as users can on
 
 # Mount using systemd
 
+In the unit files below:
+
+* `{path}` is the absolute path of the executable, as printed by `command -v google-drive-ocamlfuse` (e.g. `/usr/bin/google-drive-ocamlfuse`). Some systemd versions reject a relative path with the error `Executable path is not absolute` ([#730](../issues/730)). In a user unit, you can use `%h` for your home directory, e.g. `%h/.local/bin/google-drive-ocamlfuse`.
+* `{mountpoint}` must also be an absolute path.
+* `Restart=on-failure` and `RestartSec=30` retry the mount every 30 seconds if it fails, for example because the network is not available yet.
+* `ExecStop` unmounts the filesystem and waits for the process to exit. If systemd stops the process with SIGTERM instead, it exits with status 1 and the unit is marked as failed.
+
+Complete the authorization process before starting the unit.
+
 ## User Unit
 
 In systemd, a user unit can be created and managed by a non-priviledged user.
 
-1) Create the unit file as `nano ~/.config/systemd/user/google-drive-ocamlfuse.service` (be sure to replace instances of {label} and {mountpoint}):
+1) Create the unit file as `nano ~/.config/systemd/user/google-drive-ocamlfuse.service` (be sure to replace instances of {path}, {label}, and {mountpoint}):
 
 ```bash
 [Unit]
@@ -81,9 +90,10 @@ Description=FUSE filesystem over Google Drive
 After=network.target
 
 [Service]
-ExecStart=google-drive-ocamlfuse -label {label} {mountpoint}
-ExecStop=fusermount3 -u {mountpoint}
-Restart=always
+ExecStart={path} -label {label} {mountpoint}
+ExecStop=/bin/sh -c 'fusermount3 -u {mountpoint} && tail --pid=$MAINPID -f /dev/null'
+Restart=on-failure
+RestartSec=30
 Type=exec
 
 [Install]
@@ -108,7 +118,7 @@ systemctl enable --user google-drive-ocamlfuse.service
 
 System units must be managed by a privileged user.
 
-1) Create unit file `sudo nano /etc/systemd/system/google-drive-ocamlfuse.service` content (be sure to replace instances of {username}, {label}, and {mountpoint}):
+1) Create unit file `sudo nano /etc/systemd/system/google-drive-ocamlfuse.service` content (be sure to replace instances of {username}, {path}, {label}, and {mountpoint}):
 
 ```bash
 [Unit]
@@ -118,9 +128,10 @@ After=network.target
 [Service]
 User={username}
 Group={username}
-ExecStart=google-drive-ocamlfuse -label {label} {mountpoint}
-ExecStop=fusermount3 -u {mountpoint}
-Restart=always
+ExecStart={path} -label {label} {mountpoint}
+ExecStop=/bin/sh -c 'fusermount3 -u {mountpoint} && tail --pid=$MAINPID -f /dev/null'
+Restart=on-failure
+RestartSec=30
 Type=exec
 
 [Install]

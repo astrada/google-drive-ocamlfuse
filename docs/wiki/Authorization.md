@@ -20,9 +20,28 @@ You can create OAuth2 credentials from the Google Cloud Console.
 [Here](https://support.google.com/cloud/answer/6158849?hl=en) you can find how
 to set up OAuth2. When creating a new client ID, you must select `Desktop` as
 `Application type`. You must also [activate the Google Drive
-API](https://docs.cloud.google.com/apis/docs/getting-started#enabling_apis). You also need
-to set the Publishing status to "In Production" or you will have to re-download
-the token every 7 days ([#872](../issues/872)).
+API](https://docs.cloud.google.com/apis/docs/getting-started#enabling_apis). If
+the user type of your project is `External`, you also need to set the Publishing
+status to "In Production" or you will have to re-download the token every 7 days
+([#872](../issues/872)). `Personal` projects have no Publishing status.
+
+#### Personal mode
+
+If you only need to access the Drive of the Google account that creates the
+credentials, you can use the [Personal user
+type](https://support.google.com/cloud/answer/15549945). According to Google,
+Personal apps don't require verification and are not subject to the 7-day token
+expiration. No other account can authorize the application.
+
+1. Open the [Personal mode onboarding
+   page](https://console.cloud.google.com/auth/overview/personal) and let it
+   create a new project. Existing `External` or `Internal` projects can't be
+   switched to `Personal`.
+2. Select `Desktop app` as the application type, and copy the client ID and the
+   client secret.
+3. Enable the Google Drive API in the new project.
+4. Run `google-drive-ocamlfuse` with the `-id` and `-secret` options, as
+   described above.
 
 ### Revoking access
 
