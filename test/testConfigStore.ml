@@ -186,6 +186,34 @@ let test_grouped_toml_is_loaded () =
       assert_equal ~printer:string_of_bool true
         result.store.data.Config.read_only)
 
+let test_strip_embedded_images_defaults_to_false_and_loads_from_docs () =
+  assert_equal ~printer:string_of_bool false
+    Config.default.Config.strip_embedded_images;
+  with_temp_dir (fun dir ->
+      let path = Filename.concat dir "config" in
+      write_file path
+        "config_version = 1\n\n[docs]\nstrip_embedded_images = true\n";
+      let result = ConfigStore.load_or_create ~debug:false path in
+      assert_equal ConfigStore.Loaded result.load_state;
+      assert_equal ~printer:string_of_bool true
+        result.store.data.Config.strip_embedded_images)
+
+let test_strip_embedded_images_is_saved_under_docs () =
+  with_temp_dir (fun dir ->
+      let path = Filename.concat dir "config" in
+      let store = ConfigStore.create_default ~debug:false ~path in
+      let updated_store =
+        {
+          store with
+          ConfigStore.data =
+            { store.data with Config.strip_embedded_images = true };
+        }
+      in
+      ConfigStore.save updated_store;
+      let contents = read_file path in
+      assert_contains "[docs]" contents;
+      assert_contains "strip_embedded_images = true" contents)
+
 let test_unversioned_toml_is_upgraded () =
   with_temp_dir (fun dir ->
       let path = Filename.concat dir "config" in
@@ -308,6 +336,10 @@ let suite =
          "test_existing_toml_with_comments_is_not_rewritten"
          >:: test_existing_toml_with_comments_is_not_rewritten;
          "test_grouped_toml_is_loaded" >:: test_grouped_toml_is_loaded;
+         "test_strip_embedded_images_defaults_to_false_and_loads_from_docs"
+         >:: test_strip_embedded_images_defaults_to_false_and_loads_from_docs;
+         "test_strip_embedded_images_is_saved_under_docs"
+         >:: test_strip_embedded_images_is_saved_under_docs;
          "test_unversioned_toml_is_upgraded"
          >:: test_unversioned_toml_is_upgraded;
          "test_future_config_version_is_rejected"

@@ -189,6 +189,13 @@ The `Makefile` is only a small wrapper around these dune commands.
   - Owns the fixed 4 KiB block size, zero-limit/team-drive fallback policy, and
     placeholder `statvfs` fields.
 
+- `src/embeddedImageFilter.ml`
+  - Pure streaming filter for Markdown document exports.
+  - Removes base64 image data URIs in inline and reference-definition image
+    forms while preserving image alt text and all other content.
+  - Exposes `create`, `feed`, and `finish` so chunk boundaries and payload
+    handling can be unit tested without files or Drive API calls.
+
 - `src/driveRequestHandling.ml`
   - Request exception translation and default retry helper module.
   - Owns Google service-error reason matching, mapping request failures into

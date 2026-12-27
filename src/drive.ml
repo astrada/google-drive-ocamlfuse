@@ -868,6 +868,34 @@ module DriveDownloadPorts = struct
     let media_download = { GapiMediaResource.destination; range_spec = "" } in
     download_media media_download resource >>= fun _ -> SessionM.return ()
 
+  let strip_exported_images content_path =
+    let temp_path =
+      Filename.temp_file
+        ~temp_dir:(Filename.dirname content_path)
+        (Filename.basename content_path)
+        ".tmp"
+    in
+    let cleanup () = if Sys.file_exists temp_path then Sys.remove temp_path in
+    Utils.try_finally
+      (fun () ->
+        let filter = EmbeddedImageFilter.create () in
+        Utils.with_in_channel content_path (fun input_ch ->
+            Utils.with_out_channel ~mode:[ Open_creat; Open_trunc; Open_wronly ]
+              temp_path (fun output_ch ->
+                let chunk = Bytes.create 65536 in
+                let rec copy () =
+                  let count = Stdlib.input input_ch chunk 0 65536 in
+                  if count > 0 then (
+                    let text = Bytes.sub_string chunk 0 count in
+                    output_string output_ch
+                      (EmbeddedImageFilter.feed filter text);
+                    copy ())
+                in
+                copy ();
+                output_string output_ch (EmbeddedImageFilter.finish filter)));
+        Unix.rename temp_path content_path)
+      cleanup
+
   let create_empty_file content_path = close_out (open_out content_path)
   let wait_exponential_backoff = GapiUtils.wait_exponential_backoff
   let handle_download_exception e = handle_default_exceptions e

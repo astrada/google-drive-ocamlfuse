@@ -194,6 +194,8 @@ Write-capable opens must also pass
 - `resource.can_edit = Some false`
 - the resource is a Google document and either `config.editable_docs = false`
   or its configured export format is `desktop`
+- the resource is a Google document exported as Markdown and
+  `config.strip_embedded_images = true`
 - `config.large_file_read_only = true` and the resource is considered a large
   file under the current config
 
@@ -204,6 +206,8 @@ A few implications follow:
 - Google documents are openable for reading by default
 - Google documents become writable only when `editable_docs = true` and the
   current per-type export format is not `desktop`
+- Markdown documents exported with embedded image data stripped are read-only
+  even when `editable_docs = true`
 - large-file streaming policy can also become a write-denial policy when
   `large_file_read_only` is enabled
 - resources lacking an explicit `can_edit = false` are treated as editable by
@@ -281,6 +285,7 @@ those later paths may need their own stronger guards.
 
 `test/testDriveOpens.ml` exercises `DriveOpens` through fake ports. The tests
 cover read-only and write-capable opens, global read-only mode, per-resource
-editability, Google document editability, large-file read-only policy, trash
-path normalization, missing-resource propagation, and the current
+editability, Google document editability, stripped Markdown document
+read-only policy, large-file read-only policy, trash path normalization,
+missing-resource propagation, and the current
 `List.mem Unix.O_RDONLY flags` request-mode rule.

@@ -58,6 +58,7 @@ let docs_table =
     "desktop_entry_exec";
     "desktop_entry_as_html";
     "editable_docs";
+    "strip_embedded_images";
   ]
 
 let cache_table =
@@ -151,6 +152,7 @@ let bool_keys =
     "debug_buffers";
     "desktop_entry_as_html";
     "editable_docs";
+    "strip_embedded_images";
     "background_folder_fetching";
     "oauth2_loopback";
   ]

@@ -244,6 +244,14 @@ The export flow is:
 So document downloads are not ordinary media downloads. They are format-aware
 exports.
 
+When `CacheData.Resource.should_strip_embedded_images config resource` is true,
+the production `DriveDownloadPorts.strip_exported_images` port rewrites the
+exported Markdown after the export succeeds. It uses `EmbeddedImageFilter` to
+remove base64 image data while keeping image alt text. This rewrite happens
+before the final document cache-size update and before the resource is marked
+`Synchronized`; a rewrite failure follows the normal materialization error
+path and restores the resource to `ToDownload`.
+
 ### 3. Ordinary Non-Empty Files
 
 For non-document resources with `size > 0`, the function performs a media
@@ -360,8 +368,9 @@ can notice that another worker has already finished the work.
 fake ports. The tests cover existing-file reuse, dirty-state reuse, MD5 shortcut
 reuse, `Downloading` polling and stuck recovery, `NotFound`, desktop and HTML
 document representations, export-link and export-call document downloads,
-ordinary media downloads, zero-byte file creation, failure rollback to
-`ToDownload`, and resources without a remote id.
+embedded-image stripping decisions and failure rollback, ordinary media
+downloads, zero-byte file creation, failure rollback to `ToDownload`, and
+resources without a remote id.
 
 `test/testDriveStreaming.ml` covers the lower-level media request behavior used
 by the ordinary media branch, including resource-key headers, abuse

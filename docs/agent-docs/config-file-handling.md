@@ -44,7 +44,9 @@ Current grouped layout:
 
 The `[docs]` table carries both export-format settings and editability policy,
 including `editable_docs` for allowing writes to exported Google-native files
-when their configured format is not `desktop`.
+when their configured format is not `desktop`. It also carries
+`strip_embedded_images` for removing base64 image data from exported Markdown
+documents.
 
 A full commented reference file lives at
 [`docs/wiki/full-config.example.toml`](../wiki/full-config.example.toml).

@@ -83,6 +83,15 @@ For text documents, `document_format="md"` (Markdown) works well with
 `editable_docs`, because Markdown survives the Drive export/import round trip
 with less formatting noise than richer formats.
 
+Specifies whether to remove base64-encoded images embedded in Google Docs
+exported as Markdown, keeping each image's alt text. This applies only to
+Google Docs whose configured export format is Markdown. When enabled, stripped
+documents are read-only even if `editable_docs=true`. After changing this
+option, clear the cache with `-cc` so cached documents are exported again:
+
+    [docs]
+    strip_embedded_images=false
+
 Text document [[export format|Exportable-formats#valid-download-formats-for-text-documents]]:
 
     [docs]
@@ -205,7 +214,7 @@ Specifies whether files removed from trash folder are permanently deleted (**WAR
 
     delete_forever_in_trash_folder=false
 
-Specifies whether to directly stream large files, so that are no more cached (please note that this does not affect file uploading):
+Specifies whether to directly stream large files, so that are no more cached. This applies only to files downloaded directly from Drive; exported Google-native documents are always downloaded and cached, so this option and `large_file_threshold_mb` do not apply to them. Note also that this does not affect file uploading:
 
     [io]
     stream_large_files=false

@@ -383,6 +383,13 @@ module Resource = struct
     | Some mime_type -> get_format_from_mime_type mime_type config
     | _ -> "html"
 
+  let should_strip_embedded_images config resource =
+    config.Config.strip_embedded_images && is_document resource
+    &&
+    match get_format resource config with
+    | "md" | "markdown" -> true
+    | _ -> false
+
   let get_icon_from_mime_type mime_type config =
     match mime_type with
     | "application/vnd.google-apps.document" -> config.Config.document_icon

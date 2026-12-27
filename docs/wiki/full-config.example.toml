@@ -63,6 +63,10 @@ download_docs = true
 # formatting and metadata during the export/import round trip.
 editable_docs = false
 
+# Remove base64 image data embedded in Google Docs exported as Markdown, keeping
+# each image's alt text. Stripped documents are read-only.
+strip_embedded_images = false
+
 docs_file_extension = true
 
 # Export formats.
@@ -101,6 +105,8 @@ log_directory = ""
 
 [io]
 # Streaming and buffering.
+# Applies to files streamed directly from Drive; exported Google Docs are
+# always downloaded and cached.
 stream_large_files = false
 large_file_threshold_mb = 16
 large_file_read_only = false

@@ -107,6 +107,7 @@ module Resource : sig
   val to_stream : Config.t -> t -> bool * bool
   val get_format_from_mime_type : string -> Config.t -> string
   val get_format : t -> Config.t -> string
+  val should_strip_embedded_images : Config.t -> t -> bool
   val get_icon_from_mime_type : string -> Config.t -> string
   val get_icon : t -> Config.t -> string
   val mime_type_of_format : string -> string

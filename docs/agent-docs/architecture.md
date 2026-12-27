@@ -54,6 +54,9 @@ paths, the concrete upload-attempt path, and the xattr paths are separated:
   request adapter core
 - `src/driveDownloads.ml` holds the local-content materialization core for
   `download_resource`
+- `src/embeddedImageFilter.ml` holds the streaming Markdown filter used during
+  document materialization to remove embedded base64 image data while keeping
+  alt text
 - `src/driveCacheMaintenance.ml` holds cache-size accounting, cache shrink,
   cached-file deletion, memory-buffer cleanup, and file-lock cleanup
 - `src/driveRemoteUpdates.ml` holds the metadata-side remote-update wrapper

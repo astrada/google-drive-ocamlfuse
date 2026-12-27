@@ -152,6 +152,9 @@ type t = {
    * back to Drive. Requires a convertible document_format such as html, md,
    * or docx. *)
   editable_docs : bool;
+  (* Remove embedded base64 image data from Google Docs exported as Markdown,
+   * keeping their alt text. Stripped documents are read-only. *)
+  strip_embedded_images : bool;
   (* Async upload queue maximum number of entries (files) before blocking.
    * 0 means unlimited. *)
   async_upload_queue_max_length : int;
@@ -561,6 +564,12 @@ let editable_docs =
     GapiLens.set = (fun v x -> { x with editable_docs = v });
   }
 
+let strip_embedded_images =
+  {
+    GapiLens.get = (fun x -> x.strip_embedded_images);
+    GapiLens.set = (fun v x -> { x with strip_embedded_images = v });
+  }
+
 let async_upload_queue_max_length =
   {
     GapiLens.get = (fun x -> x.async_upload_queue_max_length);
@@ -666,6 +675,7 @@ let default =
     redirect_uri = "";
     desktop_entry_as_html = false;
     editable_docs = false;
+    strip_embedded_images = false;
     async_upload_queue_max_length = 0;
     background_folder_fetching = false;
     oauth2_loopback = true;
@@ -740,6 +750,7 @@ let default_debug =
     redirect_uri = "";
     desktop_entry_as_html = false;
     editable_docs = false;
+    strip_embedded_images = false;
     async_upload_queue_max_length = 0;
     background_folder_fetching = false;
     oauth2_loopback = true;
@@ -856,6 +867,8 @@ let of_table table =
     desktop_entry_as_html =
       get "desktop_entry_as_html" bool_of_string default.desktop_entry_as_html;
     editable_docs = get "editable_docs" bool_of_string default.editable_docs;
+    strip_embedded_images =
+      get "strip_embedded_images" bool_of_string default.strip_embedded_images;
     async_upload_queue_max_length =
       get "async_upload_queue_max_length" int_of_string
         default.async_upload_queue_max_length;
@@ -940,6 +953,7 @@ let to_table data =
   add "redirect_uri" data.redirect_uri;
   add "desktop_entry_as_html" (data.desktop_entry_as_html |> string_of_bool);
   add "editable_docs" (data.editable_docs |> string_of_bool);
+  add "strip_embedded_images" (data.strip_embedded_images |> string_of_bool);
   add "async_upload_queue_max_length"
     (data.async_upload_queue_max_length |> string_of_int);
   add "background_folder_fetching"

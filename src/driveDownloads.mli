@@ -38,6 +38,7 @@ module type PORTS = sig
   val download_media_to_file :
     string -> CacheData.Resource.t -> unit GapiMonad.SessionM.m
 
+  val strip_exported_images : string -> unit
   val create_empty_file : string -> unit
   val wait_exponential_backoff : int -> unit
   val handle_download_exception : exn -> unit GapiMonad.SessionM.m

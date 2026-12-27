@@ -18,6 +18,7 @@ module FakePorts = struct
   let media_failure = ref None
   let export_link_failure = ref None
   let export_failure = ref None
+  let strip_failure = ref None
 
   let reset () =
     select_responses := [];
@@ -26,7 +27,8 @@ module FakePorts = struct
     trace := [];
     media_failure := None;
     export_link_failure := None;
-    export_failure := None
+    export_failure := None;
+    strip_failure := None
 
   let record event = trace := !trace @ [ event ]
   let set_select responses = select_responses := responses
@@ -117,6 +119,10 @@ module FakePorts = struct
     match !media_failure with
     | None -> SessionM.return ()
     | Some e -> Utils.raise_m e
+
+  let strip_exported_images content_path =
+    record ("strip:" ^ content_path);
+    match !strip_failure with None -> () | Some e -> raise e
 
   let create_empty_file content_path = record ("create_empty:" ^ content_path)
   let wait_exponential_backoff n = record (Printf.sprintf "wait:%d" n)
@@ -342,6 +348,86 @@ let test_markdown_document_exports_with_markdown_mime_type () =
     (List.mem "export_document:/cache/rid-file:rid-file:text/markdown"
        !FakePorts.trace)
 
+let test_markdown_document_strips_embedded_images_when_enabled () =
+  FakePorts.reset ();
+  let config =
+    {
+      Config.default with
+      Config.document_format = "md";
+      strip_embedded_images = true;
+    }
+  in
+  let resource = make_resource ~mime_type:document_mime_type "/doc" in
+  FakePorts.set_select [ Some resource ];
+  assert_equal content_path (download ~config resource);
+  let trace = !FakePorts.trace in
+  assert_before "export_document:/cache/rid-file:rid-file:text/markdown"
+    "strip:/cache/rid-file" trace;
+  assert_before "strip:/cache/rid-file" "doc_size:/cache/rid-file:identity"
+    trace;
+  assert_before "strip:/cache/rid-file" "state:1:Synchronized" trace
+
+let test_markdown_document_does_not_strip_when_disabled () =
+  FakePorts.reset ();
+  let config = document_config ~document_format:"md" () in
+  let resource = make_resource ~mime_type:document_mime_type "/doc" in
+  FakePorts.set_select [ Some resource ];
+  assert_equal content_path (download ~config resource);
+  assert_bool "unexpected stripping"
+    (not
+       (List.exists
+          (fun event -> String.starts_with ~prefix:"strip:" event)
+          !FakePorts.trace))
+
+let test_non_markdown_document_does_not_strip () =
+  FakePorts.reset ();
+  let config = { Config.default with Config.strip_embedded_images = true } in
+  let resource = make_resource ~mime_type:document_mime_type "/doc" in
+  FakePorts.set_select [ Some resource ];
+  assert_equal content_path (download ~config resource);
+  assert_bool "unexpected stripping"
+    (not
+       (List.exists
+          (fun event -> String.starts_with ~prefix:"strip:" event)
+          !FakePorts.trace))
+
+let test_ordinary_file_does_not_strip () =
+  FakePorts.reset ();
+  let config =
+    {
+      Config.default with
+      Config.document_format = "md";
+      strip_embedded_images = true;
+    }
+  in
+  let resource = make_resource ~size:42L "/file.txt" in
+  FakePorts.set_select [ Some resource ];
+  assert_equal content_path (download ~config resource);
+  assert_bool "unexpected stripping"
+    (not
+       (List.exists
+          (fun event -> String.starts_with ~prefix:"strip:" event)
+          !FakePorts.trace))
+
+let test_strip_failure_restores_to_download () =
+  FakePorts.reset ();
+  let config =
+    {
+      Config.default with
+      Config.document_format = "md";
+      strip_embedded_images = true;
+    }
+  in
+  let resource = make_resource ~mime_type:document_mime_type "/doc" in
+  let failure = Failure "strip failed" in
+  FakePorts.set_select [ Some resource ];
+  FakePorts.strip_failure := Some failure;
+  assert_raises failure (fun () -> download ~config resource);
+  let trace = !FakePorts.trace in
+  assert_before "state:1:Downloading" "strip:/cache/rid-file" trace;
+  assert_before "strip:/cache/rid-file" "state:1:ToDownload" trace;
+  assert_before "state:1:ToDownload" "handle:Failure(\"strip failed\")" trace
+
 let test_zero_byte_file_creates_empty_file () =
   FakePorts.reset ();
   let resource = make_resource ~size:0L "/empty.txt" in
@@ -414,6 +500,16 @@ let suite =
          >:: test_exportable_document_falls_back_to_export_call;
          "test_markdown_document_exports_with_markdown_mime_type"
          >:: test_markdown_document_exports_with_markdown_mime_type;
+         "test_markdown_document_strips_embedded_images_when_enabled"
+         >:: test_markdown_document_strips_embedded_images_when_enabled;
+         "test_markdown_document_does_not_strip_when_disabled"
+         >:: test_markdown_document_does_not_strip_when_disabled;
+         "test_non_markdown_document_does_not_strip"
+         >:: test_non_markdown_document_does_not_strip;
+         "test_ordinary_file_does_not_strip"
+         >:: test_ordinary_file_does_not_strip;
+         "test_strip_failure_restores_to_download"
+         >:: test_strip_failure_restores_to_download;
          "test_zero_byte_file_creates_empty_file"
          >:: test_zero_byte_file_creates_empty_file;
          "test_media_failure_restores_to_download_before_handling_exception"

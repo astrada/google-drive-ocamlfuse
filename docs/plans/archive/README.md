@@ -1,5 +1,8 @@
 # Archived Plans
 
+- `strip-embedded-images/plan.md`: archived completed plan for the opt-in
+  `strip_embedded_images` option that removes base64 image data from exported
+  Markdown documents while preserving alt text and enforcing read-only access.
 - `async-upload-queue-extraction/plan.md`: archived completed plan for
   extracting async upload enqueue policy, worker execution, polling, and drain
   behavior into a deterministic, dependency-injected core.

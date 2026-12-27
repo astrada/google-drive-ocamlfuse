@@ -17,6 +17,7 @@ let is_file_read_only config resource =
   (not (Option.default true resource.CacheData.Resource.can_edit))
   || CacheData.Resource.is_document resource
      && ((not config.Config.editable_docs) || is_desktop_format config resource)
+  || CacheData.Resource.should_strip_embedded_images config resource
   || config.Config.large_file_read_only
      && CacheData.Resource.is_large_file config resource
 

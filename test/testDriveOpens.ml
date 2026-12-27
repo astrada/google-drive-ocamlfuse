@@ -209,6 +209,62 @@ let test_document_write_allowed_for_editable_format () =
        (fun event -> String.starts_with ~prefix:"get_resource:" event)
        !FakePorts.trace)
 
+let test_stripped_markdown_document_write_denied_when_editable_docs_enabled () =
+  FakePorts.reset ();
+  FakePorts.set_resources [ make_resource ~mime_type:document_mime_type "/doc" ];
+  let config =
+    {
+      Config.default with
+      Config.editable_docs = true;
+      document_format = "md";
+      strip_embedded_images = true;
+    }
+  in
+  assert_raises Opens.Permission_denied (fun () ->
+      run_session
+        (OpenOps.fopen (default_runtime ~config ()) "/doc" [ Unix.O_RDWR ]))
+
+let test_markdown_document_write_allowed_when_stripping_disabled () =
+  FakePorts.reset ();
+  FakePorts.set_resources [ make_resource ~mime_type:document_mime_type "/doc" ];
+  let config = editable_docs_config ~document_format:"md" () in
+  run_session
+    (OpenOps.fopen (default_runtime ~config ()) "/doc" [ Unix.O_RDWR ]);
+  assert_equal
+    [ "get_resource:/doc:false" ]
+    (List.filter
+       (fun event -> String.starts_with ~prefix:"get_resource:" event)
+       !FakePorts.trace)
+
+let test_stripped_markdown_document_write_denied_when_editable_docs_disabled ()
+    =
+  FakePorts.reset ();
+  FakePorts.set_resources [ make_resource ~mime_type:document_mime_type "/doc" ];
+  let config =
+    {
+      Config.default with
+      Config.document_format = "md";
+      strip_embedded_images = true;
+    }
+  in
+  assert_raises Opens.Permission_denied (fun () ->
+      run_session
+        (OpenOps.fopen (default_runtime ~config ()) "/doc" [ Unix.O_RDWR ]))
+
+let test_non_markdown_document_write_allowed_when_stripping_enabled () =
+  FakePorts.reset ();
+  FakePorts.set_resources [ make_resource ~mime_type:document_mime_type "/doc" ];
+  let config =
+    {
+      Config.default with
+      Config.editable_docs = true;
+      document_format = "odt";
+      strip_embedded_images = true;
+    }
+  in
+  run_session
+    (OpenOps.fopen (default_runtime ~config ()) "/doc" [ Unix.O_RDWR ])
+
 let test_large_file_write_denied_when_large_file_read_only () =
   FakePorts.reset ();
   FakePorts.set_resources [ make_resource ~size:2097152L "/large.bin" ];
@@ -255,6 +311,14 @@ let suite =
          >:: test_document_write_denied_for_desktop_format;
          "test_document_write_allowed_for_editable_format"
          >:: test_document_write_allowed_for_editable_format;
+         "test_stripped_markdown_document_write_denied_when_editable_docs_enabled"
+         >:: test_stripped_markdown_document_write_denied_when_editable_docs_enabled;
+         "test_markdown_document_write_allowed_when_stripping_disabled"
+         >:: test_markdown_document_write_allowed_when_stripping_disabled;
+         "test_stripped_markdown_document_write_denied_when_editable_docs_disabled"
+         >:: test_stripped_markdown_document_write_denied_when_editable_docs_disabled;
+         "test_non_markdown_document_write_allowed_when_stripping_enabled"
+         >:: test_non_markdown_document_write_allowed_when_stripping_enabled;
          "test_large_file_write_denied_when_large_file_read_only"
          >:: test_large_file_write_denied_when_large_file_read_only;
          "test_missing_resource_propagates_lookup_exception"

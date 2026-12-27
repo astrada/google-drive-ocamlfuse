@@ -38,6 +38,7 @@ let _ =
            TestDriveViews.suite;
            TestDriveDirectoryReads.suite;
            TestBuffering.suite;
+           TestEmbeddedImageFilter.suite;
            TestThreadPool.suite;
            TestUploadQueue.suite;
            TestBufferPool.suite;

@@ -36,6 +36,7 @@ module type PORTS = sig
     string -> file_id:string -> mime_type:string -> unit SessionM.m
 
   val download_media_to_file : string -> CacheData.Resource.t -> unit SessionM.m
+  val strip_exported_images : string -> unit
   val create_empty_file : string -> unit
   val wait_exponential_backoff : int -> unit
   val handle_download_exception : exn -> unit SessionM.m
@@ -63,11 +64,17 @@ module Make (P : PORTS) = struct
         CacheData.Resource.parse_export_links
           (Option.default "" resource.CacheData.Resource.export_links)
       in
-      try
-        let export_link = List.assoc mime_type export_links in
-        P.download_export_link_to_file content_path export_link
-      with Not_found ->
-        P.export_document_to_file content_path ~file_id ~mime_type
+      (try
+         let export_link = List.assoc mime_type export_links in
+         P.download_export_link_to_file content_path export_link
+       with Not_found ->
+         P.export_document_to_file content_path ~file_id ~mime_type)
+      >>= fun () ->
+      if CacheData.Resource.should_strip_embedded_images runtime.config resource
+      then (
+        P.strip_exported_images content_path;
+        SessionM.return ())
+      else SessionM.return ()
     else if Option.default 0L resource.CacheData.Resource.size > 0L then
       P.download_media_to_file content_path resource
     else (
