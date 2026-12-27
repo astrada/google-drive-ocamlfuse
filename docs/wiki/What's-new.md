@@ -1,3 +1,17 @@
+0.9.3
+=====
+This version introduces two new config options:
+
+- `strip_embedded_images`: if set to `true`, removes base64-encoded image data
+  from Google Docs exported as Markdown, preserving each image's alt text. The
+  option applies only to Markdown exports and makes stripped documents
+  read-only. After changing it, clear the cache with `-cc` to re-export cached
+  Markdown documents.
+- `hide_shared_with_me`: if set to `true`, hides `/.shared` from the root
+  directory listing so recursive tools such as backup, search, and sync tools
+  do not descend into shared files. The directory remains accessible by
+  explicit path, so shortcuts to shared files keep working.
+
 0.9.2
 =====
 Google Docs can now be exported as Markdown by setting
