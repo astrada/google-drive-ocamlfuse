@@ -2,7 +2,7 @@
 
 Active plans:
 
-- None
+- [Strip Embedded Images From Exported Markdown](strip-embedded-images/plan.md)
 
 Backlog:
 
