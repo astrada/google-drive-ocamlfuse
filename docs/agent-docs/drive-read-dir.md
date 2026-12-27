@@ -250,11 +250,17 @@ It does not return full paths or metadata.
 On top of the fetched/cached child list, it may add synthetic root entries:
 
 - `".Trash"` at `"/"` when trash is enabled
-- `".shared"` at `"/"` when not in the trash view
+- `".shared"` at `"/"` when not in the trash view and
+  `config.hide_shared_with_me = false`
 - `"lost+found"` at `"/"` when `config.lost_and_found = true`
 
 These additions happen only when the requested `path` is the visible root path
 `"/"`.
+
+`hide_shared_with_me` suppresses only the synthetic root entry. It does not
+change the `/.shared` query branch, which stays reachable by direct lookup, so
+`ls .shared`, shortcuts, and other explicit paths under `/.shared` continue to
+work.
 
 `"."` and `".."` are added later by the FUSE adapter, not here.
 
@@ -298,6 +304,8 @@ When changing `read_dir`, watch these invariants:
 
 - `DrivePathNamespace.get_path_in_cache` and special-root branching must stay
   aligned
+- `hide_shared_with_me` must affect only the synthetic root listing entry, not
+  the `/.shared` lookup and query path
 - `Cache.Resource.insert_resources` is snapshot replacement, not incremental
   merge
 - filename disambiguation must stay deterministic enough to avoid path churn

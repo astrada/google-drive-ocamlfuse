@@ -169,8 +169,10 @@ module Make (P : PORTS) = struct
       else filenames
     in
     let filenames =
-      if path = root_directory && not trashed then
-        Filename.basename shared_with_me_directory :: filenames
+      if
+        path = root_directory && (not trashed)
+        && not runtime.config.Config.hide_shared_with_me
+      then Filename.basename shared_with_me_directory :: filenames
       else filenames
     in
     if

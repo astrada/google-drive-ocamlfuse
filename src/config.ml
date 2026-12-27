@@ -99,6 +99,9 @@ type t = {
   read_ahead_buffers : int;
   (* Fetch files with no parents and make them available in lost+found. *)
   lost_and_found : bool;
+  (* Hide .shared from the root directory listing. The directory stays
+   * accessible by path. *)
+  hide_shared_with_me : bool;
   (* Path of the directory storing application state *)
   data_directory : string;
   (* Path of the directory storing application cache *)
@@ -424,6 +427,12 @@ let lost_and_found =
     GapiLens.set = (fun v x -> { x with lost_and_found = v });
   }
 
+let hide_shared_with_me =
+  {
+    GapiLens.get = (fun x -> x.hide_shared_with_me);
+    GapiLens.set = (fun v x -> { x with hide_shared_with_me = v });
+  }
+
 let data_directory =
   {
     GapiLens.get = (fun x -> x.data_directory);
@@ -652,6 +661,7 @@ let default =
     max_memory_cache_size = 10485760;
     read_ahead_buffers = 3;
     lost_and_found = false;
+    hide_shared_with_me = false;
     data_directory = "";
     cache_directory = "";
     log_directory = "";
@@ -727,6 +737,7 @@ let default_debug =
     max_memory_cache_size = 10485760;
     read_ahead_buffers = 3;
     lost_and_found = false;
+    hide_shared_with_me = false;
     data_directory = "";
     cache_directory = "";
     log_directory = "";
@@ -831,6 +842,8 @@ let of_table table =
     read_ahead_buffers =
       get "read_ahead_buffers" int_of_string default.read_ahead_buffers;
     lost_and_found = get "lost_and_found" bool_of_string default.lost_and_found;
+    hide_shared_with_me =
+      get "hide_shared_with_me" bool_of_string default.hide_shared_with_me;
     data_directory = get "data_directory" Std.identity default.data_directory;
     cache_directory = get "cache_directory" Std.identity default.cache_directory;
     log_directory = get "log_directory" Std.identity default.log_directory;
@@ -928,6 +941,7 @@ let to_table data =
   add "max_memory_cache_size" (data.max_memory_cache_size |> string_of_int);
   add "read_ahead_buffers" (data.read_ahead_buffers |> string_of_int);
   add "lost_and_found" (data.lost_and_found |> string_of_bool);
+  add "hide_shared_with_me" (data.hide_shared_with_me |> string_of_bool);
   add "data_directory" data.data_directory;
   add "cache_directory" data.cache_directory;
   add "log_directory" data.log_directory;

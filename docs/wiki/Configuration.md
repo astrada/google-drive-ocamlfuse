@@ -284,6 +284,11 @@ When set to `true`, creates a new directory `/lost+found` where you can access u
     [mount]
     lost_and_found=false
 
+When set to `true`, hides the `/.shared` directory from the root directory listing. The directory remains accessible by path (for example, `ls .shared` still works), so shortcuts to shared files keep resolving. This avoids recursive tools such as backup, search, or sync tools from descending into shared files by default:
+
+    [mount]
+    hide_shared_with_me=false
+
 [Removed in version 0.7.20] When set to `true`, creates a new read-only directory `/.shared` where you can access all files that are shared with you (those you can get in the `Shared with me` section of the web interface):
 
     shared_with_me=false

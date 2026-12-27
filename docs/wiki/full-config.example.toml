@@ -48,6 +48,7 @@ team_drive_id = ""
 
 # Extra filesystem behavior.
 lost_and_found = false
+hide_shared_with_me = false
 disable_trash = false
 delete_forever_in_trash_folder = false
 keep_duplicates = false

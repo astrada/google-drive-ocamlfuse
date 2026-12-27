@@ -29,6 +29,7 @@ let mount_table =
     "root_folder";
     "team_drive_id";
     "lost_and_found";
+    "hide_shared_with_me";
     "disable_trash";
     "delete_forever_in_trash_folder";
     "keep_duplicates";
@@ -142,6 +143,7 @@ let bool_keys =
     "stream_large_files";
     "large_file_read_only";
     "lost_and_found";
+    "hide_shared_with_me";
     "metadata_memory_cache";
     "acknowledge_abuse";
     "write_buffers";

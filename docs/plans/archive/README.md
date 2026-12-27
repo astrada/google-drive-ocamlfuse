@@ -1,5 +1,8 @@
 # Archived Plans
 
+- `hide-shared-with-me-listing/plan.md`: archived completed plan for hiding
+  `/.shared` from the root listing with the opt-in `hide_shared_with_me`
+  option while preserving path lookup and shortcut resolution.
 - `strip-embedded-images/plan.md`: archived completed plan for the opt-in
   `strip_embedded_images` option that removes base64 image data from exported
   Markdown documents while preserving alt text and enforcing read-only access.

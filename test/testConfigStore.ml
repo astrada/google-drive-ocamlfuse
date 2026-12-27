@@ -214,6 +214,34 @@ let test_strip_embedded_images_is_saved_under_docs () =
       assert_contains "[docs]" contents;
       assert_contains "strip_embedded_images = true" contents)
 
+let test_hide_shared_with_me_defaults_to_false_and_loads_from_mount () =
+  assert_equal ~printer:string_of_bool false
+    Config.default.Config.hide_shared_with_me;
+  with_temp_dir (fun dir ->
+      let path = Filename.concat dir "config" in
+      write_file path
+        "config_version = 1\n\n[mount]\nhide_shared_with_me = true\n";
+      let result = ConfigStore.load_or_create ~debug:false path in
+      assert_equal ConfigStore.Loaded result.load_state;
+      assert_equal ~printer:string_of_bool true
+        result.store.data.Config.hide_shared_with_me)
+
+let test_hide_shared_with_me_is_saved_under_mount () =
+  with_temp_dir (fun dir ->
+      let path = Filename.concat dir "config" in
+      let store = ConfigStore.create_default ~debug:false ~path in
+      let updated_store =
+        {
+          store with
+          ConfigStore.data =
+            { store.data with Config.hide_shared_with_me = true };
+        }
+      in
+      ConfigStore.save updated_store;
+      let contents = read_file path in
+      assert_contains "[mount]" contents;
+      assert_contains "hide_shared_with_me = true" contents)
+
 let test_unversioned_toml_is_upgraded () =
   with_temp_dir (fun dir ->
       let path = Filename.concat dir "config" in
@@ -340,6 +368,10 @@ let suite =
          >:: test_strip_embedded_images_defaults_to_false_and_loads_from_docs;
          "test_strip_embedded_images_is_saved_under_docs"
          >:: test_strip_embedded_images_is_saved_under_docs;
+         "test_hide_shared_with_me_defaults_to_false_and_loads_from_mount"
+         >:: test_hide_shared_with_me_defaults_to_false_and_loads_from_mount;
+         "test_hide_shared_with_me_is_saved_under_mount"
+         >:: test_hide_shared_with_me_is_saved_under_mount;
          "test_unversioned_toml_is_upgraded"
          >:: test_unversioned_toml_is_upgraded;
          "test_future_config_version_is_rejected"

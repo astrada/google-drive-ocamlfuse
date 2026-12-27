@@ -245,6 +245,28 @@ let test_duplicate_names_are_disambiguated_for_new_resources () =
     [ ".Trash"; ".shared"; "dup.txt"; "dup.txt (2)" ]
     (sort_strings names)
 
+let test_hide_shared_with_me_hides_root_entry_but_keeps_lookup () =
+  FakePorts.reset ();
+  let config = { Config.default with hide_shared_with_me = true } in
+  FakePorts.add_resource
+    (make_resource ~remote_id:"root" ~mime_type:Drive.folder_mime_type "/");
+  FakePorts.add_query_result "'root' in parents and trashed = false"
+    [ make_file "rid-a" "file.txt" ];
+  FakePorts.add_resource
+    {
+      (make_resource ~remote_id:"rid-shared" ~mime_type:Drive.folder_mime_type
+         "/.shared")
+      with
+      CacheData.Resource.parent_path = "";
+    };
+  FakePorts.add_query_result "sharedWithMe = true"
+    [ make_file "rid-s1" "shared.txt" ];
+  let runtime = default_runtime ~config () in
+  let root_names = run_session (DirectoryReads.read_dir runtime "/") in
+  assert_equal [ ".Trash"; "file.txt" ] (sort_strings root_names);
+  let shared_names = run_session (DirectoryReads.read_dir runtime "/.shared") in
+  assert_equal [ "shared.txt" ] shared_names
+
 let suite =
   "DriveDirectoryReads test"
   >::: [
@@ -258,4 +280,6 @@ let suite =
          >:: test_trash_root_includes_explicitly_trashed_files;
          "test_duplicate_names_are_disambiguated_for_new_resources"
          >:: test_duplicate_names_are_disambiguated_for_new_resources;
+         "test_hide_shared_with_me_hides_root_entry_but_keeps_lookup"
+         >:: test_hide_shared_with_me_hides_root_entry_but_keeps_lookup;
        ]

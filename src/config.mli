@@ -45,6 +45,7 @@ type t = {
   max_memory_cache_size : int;
   read_ahead_buffers : int;
   lost_and_found : bool;
+  hide_shared_with_me : bool;
   data_directory : string;
   cache_directory : string;
   log_directory : string;
@@ -117,6 +118,7 @@ val memory_buffer_size : (t, int) GapiLens.t
 val max_memory_cache_size : (t, int) GapiLens.t
 val read_ahead_buffers : (t, int) GapiLens.t
 val lost_and_found : (t, bool) GapiLens.t
+val hide_shared_with_me : (t, bool) GapiLens.t
 val data_directory : (t, string) GapiLens.t
 val cache_directory : (t, string) GapiLens.t
 val log_directory : (t, string) GapiLens.t
